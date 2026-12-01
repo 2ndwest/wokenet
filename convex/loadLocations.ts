@@ -16,10 +16,11 @@ import { titleCase } from "./utils/strings";
 // fetch() in Convex's default runtime has refused the connection since. Node
 // lets a request bring its own trust settings, so this action runs in Node.
 //
-// The request first tries the usual roots, as fetch() would. If the connection
-// is refused, it retries trusting the G1 root: for this request only, and only
-// while the server presents the public key pinned below, so nothing else that
-// eMudhra signed is accepted.
+// The request trusts the G1 root: for this request only, and only while the
+// server presents the public key pinned below, so nothing else that eMudhra
+// signed is accepted. If that connection fails, it tries again with the usual
+// roots, as fetch() would. That second path takes over by itself once the
+// server has a certificate from a trusted CA.
 //
 // To remove: when this prints 0, the server has moved off eMudhra:
 //   openssl s_client -connect scripts.mit.edu:443 -showcerts </dev/null 2>/dev/null | grep -c emSign
@@ -53,7 +54,7 @@ fko=
 // SHA-256 of the public key that the scripts.mit.edu servers present.
 const SCRIPTS_PUBLIC_KEY_SHA256 = "FUph5M5t9zNfX2GmNru9Hf2aTNoCobGE7mGk7Hx1SwY=";
 
-// Node's own roots minus eMudhra's, so the pinned retry is the only way in for them.
+// Node's own roots minus eMudhra's, so the pinned request is the only way in for them.
 const usualRoots = () =>
   tls.rootCertificates.filter((pem) => !new X509Certificate(pem).subject.includes("emSign"));
 
@@ -85,7 +86,11 @@ const get = (url: string, options: https.RequestOptions) =>
   });
 
 const getFromScripts = (url: string, headers: Record<string, string>) =>
-  get(url, { headers, ca: usualRoots() }).catch(() => get(url, { headers, ...pinnedToScripts }));
+  get(url, { headers, ...pinnedToScripts }).catch((pinnedError) =>
+    get(url, { headers, ca: usualRoots() }).catch(() => {
+      throw pinnedError; // The more telling of the two, e.g. "Unexpected public key".
+    })
+  );
 // End of the temporary workaround.
 
 export const loadLocations = internalAction({
