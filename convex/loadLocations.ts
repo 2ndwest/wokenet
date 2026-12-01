@@ -1,6 +1,92 @@
+"use node";
+
+import https from "node:https";
+import tls from "node:tls";
+import { createHash, X509Certificate } from "node:crypto";
 import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { titleCase } from "./utils/strings";
+
+// TEMPORARY WORKAROUND, added 2026-12-01. Remove it once scripts.mit.edu has a
+// certificate from a CA that is still trusted (see "To remove" below).
+//
+// The location provider is served from scripts.mit.edu, whose certificate chains
+// to eMudhra's "emSign Root CA - G1". Trust stores dropped that root at the end
+// of November 2026, after eMudhra's intermediate CA keys were compromised, and
+// fetch() in Convex's default runtime has refused the connection since. Node
+// lets a request bring its own trust settings, so this action runs in Node.
+//
+// The request first tries the usual roots, as fetch() would. If the connection
+// is refused, it retries trusting the G1 root: for this request only, and only
+// while the server presents the public key pinned below, so nothing else that
+// eMudhra signed is accepted.
+//
+// To remove: when this prints 0, the server has moved off eMudhra:
+//   openssl s_client -connect scripts.mit.edu:443 -showcerts </dev/null 2>/dev/null | grep -c emSign
+// Then delete everything down to "End of the temporary workaround" and the
+// "use node" line, and fetch the provider with a plain fetch() again.
+//
+// If this starts failing with "Unexpected public key" before then, the server
+// got a new key on the same chain: update the pin. The certificate it matches
+// expires 2027-03-05.
+const EMSIGN_ROOT_CA_G1 = `-----BEGIN CERTIFICATE-----
+MIIDlDCCAnygAwIBAgIKMfXkYgxsWO3W2DANBgkqhkiG9w0BAQsFADBnMQswCQYDVQQGEwJJ
+TjETMBEGA1UECxMKZW1TaWduIFBLSTElMCMGA1UEChMcZU11ZGhyYSBUZWNobm9sb2dpZXMg
+TGltaXRlZDEcMBoGA1UEAxMTZW1TaWduIFJvb3QgQ0EgLSBHMTAeFw0xODAyMTgxODMwMDBa
+Fw00MzAyMTgxODMwMDBaMGcxCzAJBgNVBAYTAklOMRMwEQYDVQQLEwplbVNpZ24gUEtJMSUw
+IwYDVQQKExxlTXVkaHJhIFRlY2hub2xvZ2llcyBMaW1pdGVkMRwwGgYDVQQDExNlbVNpZ24g
+Um9vdCBDQSAtIEcxMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAk0u76WaK7p1b
+1TST0Bsew+eeuGQzf2N4aLTNLnF115sgxk0pvLZoYIr3IZpWNVrzdr3YzZr/k1ZLpVkGoZM0
+Kd0WNHVO8oG0x5ZOrRkVUkr+PHB1cM2vK6sVmjM8qrOLqs1D/fXqcP/tzxE7lM5OMhbTI0Aq
+d7OvPAEsbO2ZLIvZTmmYsvePQbAyeGHWDV/D+qJAkh1cF+ZwPjXnorfCYuKrpDhMtTk1b+oD
+afo6VGiFbdbyL0NVHpENDtjVaqSW0RM8LHhQ6DqS0hdW5TUaQBw+jSztOd9C4INBdN+jzcKG
+YEho42kLVACL5HZpIQ15TjQIXhTCzLG3rdd8cIrHhQIDAQABo0IwQDAdBgNVHQ4EFgQU++8N
+hp6w492pufEhF38+/PB3KxowDgYDVR0PAQH/BAQDAgEGMA8GA1UdEwEB/wQFMAMBAf8wDQYJ
+KoZIhvcNAQELBQADggEBAFn/8oz1h31xPaOfG1vR2vjTnGs2vZupYeveFix0PZ7mddrXuqe8
+QhfnPZHr5X3dPpzxz5KsbEjMwiI/aTvFthUvozXGaCocV685743QNcMYDHsAVhzNixl03r4P
+EuDQqqE/AjSxcM6dGNYIAwlG7mDgfrbESQRRfXBgvKqy/3lyeqYdPV8q+Mri/Tm3R7nrft8E
+I6/6nAYH6ftjk4BAtcZsCjEozgyfz7MjNYBBjWzEN3uBL4ChQEKF6dk4jeihU80Bv2noWgby
+RQuQ+q7hv53yrlc8pa6yVvSLZUDp/TGBLPQ5Cdjua6e0ph0VpZj3AYHYhX3zUVxxiN66zB+A
+fko=
+-----END CERTIFICATE-----`;
+
+// SHA-256 of the public key that the scripts.mit.edu servers present.
+const SCRIPTS_PUBLIC_KEY_SHA256 = "FUph5M5t9zNfX2GmNru9Hf2aTNoCobGE7mGk7Hx1SwY=";
+
+// Node's own roots minus eMudhra's, so the pinned retry is the only way in for them.
+const usualRoots = () =>
+  tls.rootCertificates.filter((pem) => !new X509Certificate(pem).subject.includes("emSign"));
+
+const pinnedToScripts: https.RequestOptions = {
+  ca: EMSIGN_ROOT_CA_G1,
+  checkServerIdentity: (host, cert) => {
+    const wrongHost = tls.checkServerIdentity(host, cert);
+    if (wrongHost) return wrongHost;
+
+    const publicKey = createHash("sha256").update(cert.pubkey ?? "").digest("base64");
+    if (publicKey !== SCRIPTS_PUBLIC_KEY_SHA256)
+      return new Error(`Unexpected public key for ${host}: ${publicKey}`);
+  },
+};
+
+// Rejects only when the connection fails. An HTTP error still resolves, with its status.
+const get = (url: string, options: https.RequestOptions) =>
+  new Promise<{ status?: number; body: string }>((resolve, reject) => {
+    const request = https.get(url, { agent: false, timeout: 10_000, ...options }, (response) => {
+      let body = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk) => (body += chunk));
+      response.on("end", () => resolve({ status: response.statusCode, body }));
+      response.on("error", reject);
+    });
+
+    request.on("timeout", () => request.destroy(new Error("Timed out fetching location data.")));
+    request.on("error", reject);
+  });
+
+const getFromScripts = (url: string, headers: Record<string, string>) =>
+  get(url, { headers, ca: usualRoots() }).catch(() => get(url, { headers, ...pinnedToScripts }));
+// End of the temporary workaround.
 
 export const loadLocations = internalAction({
   args: {},
@@ -9,13 +95,13 @@ export const loadLocations = internalAction({
       throw new Error("LOCATION_PROVIDER_URL or LOCATION_PROVIDER_USERNAME_PASSWORD not set.");
 
     // Fetch location data from the location provider.
-    const response = await fetch(process.env.LOCATION_PROVIDER_URL, {
+    const response = await getFromScripts(process.env.LOCATION_PROVIDER_URL, {
       // LOCATION_PROVIDER_USERNAME_PASSWORD = username:password (eg. "wokenet:abcd1234")
-      headers: { Authorization: `Basic ${btoa(process.env.LOCATION_PROVIDER_USERNAME_PASSWORD)}` },
+      Authorization: `Basic ${btoa(process.env.LOCATION_PROVIDER_USERNAME_PASSWORD)}`,
     });
 
-    if (!response.ok) throw new Error("Failed to fetch location data.");
-    const data = (await response.json()) as {
+    if (response.status !== 200) throw new Error("Failed to fetch location data.");
+    const data = JSON.parse(response.body) as {
       members: Array<{
         id: string;
         firstName: string;
