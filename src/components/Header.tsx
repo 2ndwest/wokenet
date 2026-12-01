@@ -108,6 +108,11 @@ export const Header = memo(() => {
         px="3"
         py="2"
         style={{
+          // Sticky with its own background so iOS 27 sees a top bar here. Opened from the Home
+          // Screen, it otherwise blurs whatever content sits just under the status bar.
+          position: "sticky",
+          top: 0,
+          backgroundColor: "var(--color-background)",
           maxHeight: "50px",
           minHeight: "50px",
           borderBottom: "1px solid var(--gray-3)",

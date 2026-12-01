@@ -14,7 +14,9 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180.png" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Not black-translucent: with it, iOS 27 blurs the top of the page and nothing in the page can turn that off.
+         iOS reads this when the icon is added to the Home Screen, so an existing icon has to be removed and re-added. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="WOKENET" />
     <link rel="manifest" href="/manifest.webmanifest" />
   </head>
