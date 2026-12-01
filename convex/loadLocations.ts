@@ -20,16 +20,27 @@ import { titleCase } from "./utils/strings";
 // server presents the public key pinned below, so nothing else that eMudhra
 // signed is accepted. If that connection fails, it tries again with the usual
 // roots, as fetch() would. That second path takes over by itself once the
-// server has a certificate from a trusted CA.
+// server has a certificate from a trusted CA, at the cost of a second
+// connection on every load.
 //
-// To remove: when this prints 0, the server has moved off eMudhra:
-//   openssl s_client -connect scripts.mit.edu:443 -showcerts </dev/null 2>/dev/null | grep -c emSign
-// Then delete everything down to "End of the temporary workaround" and the
-// "use node" line, and fetch the provider with a plain fetch() again.
+// To remove: once the second path has taken over, every load logs "scripts.mit.edu
+// has a trusted certificate again" in the Convex logs. Then delete everything
+// down to "End of the temporary workaround" and the "use node" line, and put
+// back the handler's plain fetch() from before this was added:
+//   git show a6cdd07^:convex/loadLocations.ts
+// Afterwards, check in the Convex logs that "load locations" still succeeds.
 //
-// If this starts failing with "Unexpected public key" before then, the server
-// got a new key on the same chain: update the pin. The certificate it matches
-// expires 2027-03-05.
+// To check by hand instead, list who issued each certificate the server sends
+// (HOST is the host in LOCATION_PROVIDER_URL; the server answers nothing without it):
+//   openssl s_client -connect HOST:443 -servername HOST </dev/null 2>/dev/null | grep "i:"
+// Today that names InCommon and emSign. The server has moved when issuers are
+// listed and none is emSign. No output means the check did not connect.
+//
+// If this starts failing with "Unexpected public key", do not paste the new key
+// in as the pin. The server has kept this key across renewals for years, and
+// browsers no longer accept new eMudhra certificates, so a different key on this
+// chain is more likely an interception than a renewal. Confirm with SIPB
+// (scripts@mit.edu) before changing the pin. The certificate expires 2027-03-05.
 const EMSIGN_ROOT_CA_G1 = `-----BEGIN CERTIFICATE-----
 MIIDlDCCAnygAwIBAgIKMfXkYgxsWO3W2DANBgkqhkiG9w0BAQsFADBnMQswCQYDVQQGEwJJ
 TjETMBEGA1UECxMKZW1TaWduIFBLSTElMCMGA1UEChMcZU11ZGhyYSBUZWNobm9sb2dpZXMg
@@ -73,7 +84,10 @@ const pinnedToScripts: https.RequestOptions = {
 // Rejects only when the connection fails. An HTTP error still resolves, with its status.
 const get = (url: string, options: https.RequestOptions) =>
   new Promise<{ status?: number; body: string }>((resolve, reject) => {
-    const request = https.get(url, { agent: false, timeout: 10_000, ...options }, (response) => {
+    // rejectUnauthorized is spelled out so that no environment variable can switch the checks off.
+    const settings = { agent: false, timeout: 10_000, ...options, rejectUnauthorized: true };
+
+    const request = https.get(url, settings, (response) => {
       let body = "";
       response.setEncoding("utf8");
       response.on("data", (chunk) => (body += chunk));
@@ -85,12 +99,23 @@ const get = (url: string, options: https.RequestOptions) =>
     request.on("error", reject);
   });
 
-const getFromScripts = (url: string, headers: Record<string, string>) =>
-  get(url, { headers, ...pinnedToScripts }).catch((pinnedError) =>
-    get(url, { headers, ca: usualRoots() }).catch(() => {
-      throw pinnedError; // The more telling of the two, e.g. "Unexpected public key".
-    })
-  );
+const getFromScripts = async (url: string, headers: Record<string, string>) => {
+  try {
+    return await get(url, { headers, ...pinnedToScripts });
+  } catch (pinnedError) {
+    try {
+      const response = await get(url, { headers, ca: usualRoots() });
+      console.warn(
+        "scripts.mit.edu has a trusted certificate again: remove the workaround in convex/loadLocations.ts."
+      );
+      return response;
+    } catch (usualError) {
+      // Which of the two matters depends on which certificate the server has, so report both.
+      const [pinned, usual] = [pinnedError, usualError].map((error) => (error as Error).message);
+      throw new Error(`${pinned} (pinned request); ${usual} (usual roots)`);
+    }
+  }
+};
 // End of the temporary workaround.
 
 export const loadLocations = internalAction({
