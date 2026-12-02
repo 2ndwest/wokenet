@@ -44,13 +44,14 @@ export const getLocations = query({
 export const setLocations = internalMutation({
   args: {
     locations: v.array(schema.tables.locations.validator),
+    memberIds: v.array(v.string()), // Everyone in the Life360 circle right now, sharing or not.
   },
   handler: async (ctx, args) => {
+    const rows = await ctx.db.query("locations").collect();
+    const rowFor = new Map(rows.map((row) => [row.providerId, row]));
+
     for (const location of args.locations) {
-      const existing = await ctx.db
-        .query("locations")
-        .withIndex("by_providerId", (q) => q.eq("providerId", location.providerId))
-        .unique();
+      const existing = rowFor.get(location.providerId);
 
       if (existing) {
         await ctx.db.replace(existing._id, location);
@@ -58,8 +59,24 @@ export const setLocations = internalMutation({
         await ctx.db.insert("locations", location);
       }
     }
+
+    // People who have left the circle come off the board. People still in it who have
+    // stopped sharing stay on it, and show as UNKNOWN once their last fix is 3 hours old.
+    for (const row of leftTheCircle(rows, args.memberIds)) {
+      console.log(`${row.name} is no longer in the circle: taken off the board.`);
+      await ctx.db.delete(row._id);
+    }
   },
 });
+
+/** The rows of people who are no longer in the circle. An empty member list removes nobody. */
+export const leftTheCircle = <Row extends { providerId: string }>(
+  rows: Row[],
+  memberIds: string[]
+): Row[] => {
+  const members = new Set(memberIds);
+  return members.size === 0 ? [] : rows.filter((row) => !members.has(row.providerId));
+};
 
 /**
  * Returns a display name per providerId. People who share a first name get

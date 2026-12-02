@@ -44,7 +44,7 @@ export default defineSchema({
     longitude: v.number(),
     timestamp: v.number(),
     accuracy: v.number(),
-  }).index("by_providerId", ["providerId"]),
+  }),
 
   users: defineTable({
     name: v.string(),

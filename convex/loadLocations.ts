@@ -178,6 +178,10 @@ export const loadLocations = internalAction({
         };
       });
 
-    await ctx.runMutation(internal.locations.setLocations, { locations });
+    await ctx.runMutation(internal.locations.setLocations, {
+      locations,
+      // Everyone in the Life360 circle, sharing or not: whoever is missing from it has left.
+      memberIds: data.members.map((member) => member.id),
+    });
   },
 });
