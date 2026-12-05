@@ -95,15 +95,19 @@ export function mountReview(root, apiFetch) {
     return lo&&ts-rows[lo-1].ts<rows[lo].ts-ts?lo-1:lo;
   }
   function timeline() {
-    const canvas=$('.timeline'), width=Math.max(1,Math.round(canvas.getBoundingClientRect().width));canvas.width=width*2;canvas.height=48;
+    // A camera change hides the empty ribbon while its index loads. Reveal it
+    // before measuring, or a zero-width canvas becomes a stretched 2px bitmap.
+    $('.timeline-wrap').hidden=$('.timeline-labels').hidden=!rows.length;
+    $('.scrub').min=String(rangeStart);$('.scrub').max=String(Math.max(rangeStart+1,rangeEnd));$('.scrub').disabled=!rows.length;
+    $('.range-start').textContent=rangeStart?rangeLabel(rangeStart):'';$('.range-end').textContent=rangeEnd?(live?'Now':rangeLabel(rangeEnd)):'';
+    const canvas=$('.timeline'), width=Math.round(canvas.getBoundingClientRect().width);
+    if(!rows.length||width<=0){canvas.width=0;return;}
+    canvas.width=width*2;canvas.height=48;
     const styles=getComputedStyle(root),context=canvas.getContext('2d');
     context.fillStyle=styles.getPropertyValue('--kc-surface').trim()||'#212225';context.fillRect(0,0,canvas.width,48);
     context.fillStyle=styles.getPropertyValue('--kc-accent').trim()||'#ff6600';const span=Math.max(1,rangeEnd-rangeStart);
     for(const row of rows){const x=(row.ts-rangeStart)/span*canvas.width;context.fillRect(x,14,Math.max(2,2000/span*canvas.width),20);}
     context.globalAlpha=.4;for(const event of events)context.fillRect((event.start-rangeStart)/span*canvas.width,2,Math.max(2,(event.end-event.start)/span*canvas.width),7);context.globalAlpha=1;
-    $('.scrub').min=String(rangeStart);$('.scrub').max=String(Math.max(rangeStart+1,rangeEnd));$('.scrub').disabled=!rows.length;
-    $('.range-start').textContent=rangeStart?rangeLabel(rangeStart):'';$('.range-end').textContent=rangeEnd?(live?'Now':rangeLabel(rangeEnd)):'';
-    $('.timeline-wrap').hidden=$('.timeline-labels').hidden=!rows.length;
   }
   function leaveLive() {if(live){live=false;abortGroup('live');lastLive='';displayGeneration++;}pausedLive=false;updateMode();}
   async function show(index) {
@@ -318,8 +322,10 @@ export function mountReview(root, apiFetch) {
   themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-appearance','data-accent','class']});
   const theme=root.closest('.radix-themes');
   if(theme)themeObserver.observe(theme,{attributes:true,attributeFilter:['class','style','data-accent-color']});
+  const timelineObserver=typeof ResizeObserver==='function'?new ResizeObserver(timeline):null;
+  timelineObserver?.observe($('.timeline-wrap'));
   const timer=setInterval(()=>{updateAge();liveTick();playbackTick();if(live&&!indexBusy&&selected&&now()-lastIndex>20000)loadFrames({rolling:true,incremental:true});},80);
   const statusTimer=setInterval(status,3000);
   updateMode();status();
-  return ()=>{disposed=true;indexGeneration++;displayGeneration++;for(const c of pending.keys())c.abort();pending.clear();clearCache();clearInterval(timer);clearInterval(statusTimer);clearTimeout(scrubTimer);document.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);themeObserver.disconnect();if(liveURL)URL.revokeObjectURL(liveURL);root.replaceChildren();};
+  return ()=>{disposed=true;indexGeneration++;displayGeneration++;for(const c of pending.keys())c.abort();pending.clear();clearCache();clearInterval(timer);clearInterval(statusTimer);clearTimeout(scrubTimer);document.removeEventListener('keydown',keydown);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('resize',resize);themeObserver.disconnect();timelineObserver?.disconnect();if(liveURL)URL.revokeObjectURL(liveURL);root.replaceChildren();};
 }

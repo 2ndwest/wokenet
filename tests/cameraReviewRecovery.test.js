@@ -39,6 +39,7 @@ function rootFixture() {
   root.querySelector('.notice').hidden = true;
   root.querySelector('.skip').checked = true;
   root.querySelector('.speed').value = '1';
+  root.querySelector('.timeline').getBoundingClientRect = () => ({width: root.querySelector('.timeline-wrap').hidden ? 0 : 400});
   return root;
 }
 
@@ -155,4 +156,39 @@ describe('orientation and event review', () => {
     root.querySelector('.scrub').onchange({target:{value:String(stamp+20000)}});await settle();
     expect(root.querySelector('.screen img').dataset.frameId).toBe('frame-5');
   });
+});
+
+
+describe('timeline geometry across camera changes',()=>{
+  it.each([false,true])('draws at visible width after switching cameras with Events only=%s',async eventsOnly=>{
+    state.offline=false;
+    const original=request.getMockImplementation();
+    const stamp=Date.now()-700000;
+    request=vi.fn(path=>path.startsWith('/api/frames?')
+      ? Promise.resolve(Response.json({frames:[{id:'one',ts:stamp,event:true},{id:'two',ts:stamp+300000,event:true}],next:''}))
+      : original(path));
+    dispose=mountReview(root,request);await settle();
+    root.querySelector('.events-only').checked=eventsOnly;root.querySelector('.events-only').onchange();
+    expect(root.querySelector('.timeline').width).toBe(800);
+    root.querySelector('.devices').children.find(item=>item.dataset.camera==='kitchen-5').click();await settle();
+    expect(root.querySelector('.timeline-wrap').hidden).toBe(false);
+    expect(root.querySelector('.timeline').width).toBe(800);
+  });
+});
+
+
+it('redraws the ribbon when a previously hidden parent gains width and disconnects its observer',async()=>{
+  state.offline=false;
+  let visible=false,onResize;
+  const disconnect=vi.fn();
+  vi.stubGlobal('ResizeObserver',class{constructor(callback){onResize=callback;}observe(){}disconnect(){disconnect();}});
+  root.querySelector('.timeline').getBoundingClientRect=()=>({width:visible?640:0});
+  const original=request.getMockImplementation();
+  request=vi.fn(path=>path.startsWith('/api/frames?')?Promise.resolve(Response.json({frames:[{id:'one',ts:Date.now()-10000,event:true}],next:''})):original(path));
+  dispose=mountReview(root,request);await settle();
+  expect(root.querySelector('.timeline').width).toBe(0);
+  const requests=request.mock.calls.length;visible=true;onResize();
+  expect(root.querySelector('.timeline').width).toBe(1280);
+  expect(request.mock.calls.length).toBe(requests);
+  dispose();dispose=undefined;expect(disconnect).toHaveBeenCalledOnce();
 });
