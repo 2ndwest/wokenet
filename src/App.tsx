@@ -8,6 +8,7 @@ import { Classrooms } from "./pages/Classrooms";
 import { Bathrooms } from "./pages/Bathrooms";
 import { DJs } from "./pages/DJs";
 import { MovieMonday } from "./pages/MovieMonday";
+import { KitchenCameras } from "./pages/KitchenCameras";
 import { AuthedHome } from "./pages/AuthedHome";
 import { Unauthorized } from "./pages/Unauthorized";
 import { AdminPanel } from "./pages/AdminPanel";
@@ -37,6 +38,7 @@ const App = memo(() => {
               <Route path="/smds" element={<ShitMyDadSays />} />
               <Route path="/classrooms" element={<Classrooms />} />
               <Route path="/bathrooms" element={<Bathrooms />} />
+              <Route path="/kitchen-cameras" element={<KitchenCameras />} />
               <Route path="/djs" element={<DJs />} />
               {user!.isAdmin && <Route path="/adminpanel" element={<AdminPanel />} />}
               <Route path="/movies" element={<MovieMonday />} />
