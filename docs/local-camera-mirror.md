@@ -19,7 +19,7 @@ node scripts/mirror/run.mjs --pi-origin http://127.0.0.1:8788 `
   --user reviewer --password-file C:/private/existing-reviewer-password.txt
 ```
 
-Open http://127.0.0.1:5173/kitchen-cameras . The password file stays on this
+Open http://127.0.0.1:5173/cameras . The password file stays on this
 computer, is read only by the local server and is never sent in a frontend
 configuration, URL, bundle, browser storage or log. `/camera-api` is accepted
 by the frontend only in development. The proxy is GET-only, allows only camera

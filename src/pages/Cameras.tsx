@@ -2,11 +2,11 @@ import { useAuth } from "@clerk/clerk-react";
 import { Callout, Flex, Heading } from "@radix-ui/themes";
 import { useEffect, useRef } from "react";
 import { mountReview } from "../camera-review.js";
-import { cameraEndpoint, cameraTransport } from "../utils/cameraPortal";
+import { cameraConnectionMessage, cameraEndpoint, cameraTransport } from "../utils/cameraPortal";
 import "../camera-review.css";
-import cameraConfig from "../kitchen-camera-config.json";
+import cameraConfig from "../camera-config.json";
 
-export function KitchenCameras() {
+export function Cameras() {
   const { getToken } = useAuth();
   const root = useRef<HTMLDivElement>(null);
   const endpoint = cameraEndpoint(import.meta.env.DEV
@@ -16,12 +16,12 @@ export function KitchenCameras() {
     if (!root.current || !endpoint) return;
     const pending = new AbortController();
     const dispose = mountReview(root.current, cameraTransport(endpoint,
-      () => getToken({ template: "convex" }), pending.signal));
+      () => getToken({ template: "convex" }), pending.signal), { connectionErrorMessage: cameraConnectionMessage });
     return () => { pending.abort(); dispose(); };
   }, [getToken, endpoint]);
   if (!endpoint) return (
     <Flex direction="column" gap="4" p={{ initial: "4", sm: "6" }} width="100%" style={{ maxWidth: 1120, margin: "0 auto" }}>
-      <Heading size="6">Kitchen cameras</Heading>
+      <Heading size="6">Cameras</Heading>
       <Callout.Root role="status" color="gray">
         <Callout.Text>Camera review is not available yet. Contact the kitchen steward.</Callout.Text>
       </Callout.Root>

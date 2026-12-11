@@ -11,6 +11,8 @@ export function cameraEndpoint(raw: unknown, development = false): string | null
 
 type TokenProvider = () => Promise<string | null>;
 
+export const cameraConnectionMessage = "Recorder unreachable. Connect to MIT SECURE or MIT VPN. If already connected, the recorder may be offline. Retrying automatically.";
+
 export function cameraTransport(endpoint: string, tokenProvider: TokenProvider, lifetime: AbortSignal,
   request: typeof fetch = fetch) {
   return async (path: string, options: RequestInit = {}): Promise<Response> => {
@@ -30,13 +32,21 @@ export function cameraTransport(endpoint: string, tokenProvider: TokenProvider, 
     // Clerk may finish token refresh after the component/request has gone away.
     signal.throwIfAborted();
     if (!token) return new Response("Not signed in", { status: 401 });
-    const response = await request(endpoint + path, {
-      method: "GET", headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store", credentials: "omit", redirect: "error", signal,
-    });
+    let response: Response;
+    try {
+      response = await request(endpoint + path, {
+        method: "GET", headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store", credentials: "omit", redirect: "error", signal,
+      });
+    } catch {
+      // Browser network errors do not distinguish missing campus routing,
+      // offline recorders, TLS/CORS failures or a dropped connection.
+      signal.throwIfAborted();
+      throw new Error(cameraConnectionMessage);
+    }
     if (endpoint === "/camera-api" && response.status === 502) {
       if (response.body) await response.body.cancel().catch(() => {});
-      throw new Error("Pi connection unavailable. Connect this computer to MIT SECURE or MIT VPN; this page will retry automatically.");
+      throw new Error(cameraConnectionMessage);
     }
     return response;
   };

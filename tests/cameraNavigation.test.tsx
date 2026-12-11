@@ -7,15 +7,15 @@ import { NavButtons } from "../src/components/Header";
 afterEach(() => vi.unstubAllGlobals());
 
 const navigation = (affiliation: "PUTZ" | "NONE" | undefined, isAdmin = false) => renderToStaticMarkup(
-  <Theme><MemoryRouter initialEntries={["/kitchen-cameras"]}><NavButtons affiliation={affiliation} isAdmin={isAdmin} /></MemoryRouter></Theme>
+  <Theme><MemoryRouter initialEntries={["/cameras"]}><NavButtons affiliation={affiliation} isAdmin={isAdmin} /></MemoryRouter></Theme>
 );
 
 describe("native Wokenet camera navigation", () => {
   it("uses the same active native navigation link as existing pages", () => {
     const markup = navigation("PUTZ");
-    expect(markup).toContain('href="/kitchen-cameras"');
-    expect(markup).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/kitchen-cameras"/);
-    expect(markup).toContain("Kitchen cameras");
+    expect(markup).toContain('href="/cameras"');
+    expect(markup).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/cameras"/);
+    expect(markup).toContain("Cameras");
     expect(markup).toContain('href="/classrooms"');
     expect(markup).toContain('href="/movies"');
     expect(markup).not.toContain('href="/assassins"');
@@ -24,8 +24,8 @@ describe("native Wokenet camera navigation", () => {
   it("does not leave a navigable camera link behind a disabled button", () => {
     for (const affiliation of [undefined, "NONE"] as const) {
       const markup = navigation(affiliation);
-      expect(markup).not.toContain('href="/kitchen-cameras"');
-      expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Kitchen cameras<\/button>/);
+      expect(markup).not.toContain('href="/cameras"');
+      expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Cameras<\/button>/);
       expect(markup).toContain('href="/classrooms"');
     }
   });
