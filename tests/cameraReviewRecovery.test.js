@@ -80,6 +80,24 @@ beforeEach(() => {
 afterEach(() => { dispose?.(); dispose = undefined; vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('shared viewer reconnection', () => {
+  it('keeps actionable connection guidance when reading a response body fails, then recovers',async()=>{
+    const guidance='Recorder unreachable. Connect to MIT SECURE or MIT VPN. Retrying automatically.';
+    const original=request.getMockImplementation();let broken=true;
+    request=vi.fn(path=>broken?Promise.resolve(new Response(new ReadableStream({start(controller){controller.error(new TypeError('Failed to fetch'));}}))):original(path));
+    dispose=mountReview(root,request,{connectionErrorMessage:guidance});await settle();
+    expect(root.querySelector('.notice').textContent).toBe(guidance);
+    state.offline=false;broken=false;await poll();
+    expect(root.querySelector('.screen img').hidden).toBe(false);
+    expect(root.querySelector('.notice').hidden).toBe(true);
+  });
+
+  it('uses the same connection guidance for a request timeout',async()=>{
+    const guidance='Recorder unreachable. Connect to MIT SECURE or MIT VPN. Retrying automatically.';
+    dispose=mountReview(root,()=>new Promise(()=>{}),{connectionErrorMessage:guidance});await settle();
+    await vi.advanceTimersByTimeAsync(20001);await settle();
+    expect(root.querySelector('.notice').textContent).toBe(guidance);
+  });
+
   it('recovers from an offline first request without remounting or clicking a camera', async () => {
     dispose = mountReview(root, request); await settle();
     expect(root.querySelector('.empty').textContent).toBe('Waiting for recorder connection…');

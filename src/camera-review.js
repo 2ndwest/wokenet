@@ -1,10 +1,10 @@
 /* Shared Pi/wokenet viewer. Memory caches only; no credentials in URLs or storage. */
-export function mountReview(root, apiFetch) {
+export function mountReview(root, apiFetch, {connectionErrorMessage='Recorder connection unavailable. Check its connection. Retrying automatically.'} = {}) {
   root.classList.add('kc');
-  root.innerHTML = '<header><h1>Kitchen cameras</h1></header>\
+  root.innerHTML = '<header><h1>Cameras</h1></header>\
     <div class="devices" role="group" aria-label="Cameras"></div><select class="camera" hidden aria-label="Camera"></select>\
     <p class="notice" role="status" hidden></p>\
-    <section class="viewer" aria-label="Camera viewer"><div class="screen" role="button" tabindex="0" aria-label="Toggle video playback"><img alt="Selected kitchen camera frame" hidden><p class="empty">Connecting…</p><div class="overlay"><span class="mode">LIVE</span><span class="frame-age" hidden></span></div><span class="pause-mark" aria-hidden="true" hidden>▶</span></div>\
+    <section class="viewer" aria-label="Camera viewer"><div class="screen" role="button" tabindex="0" aria-label="Toggle video playback"><img alt="Selected camera frame" hidden><p class="empty">Connecting…</p><div class="overlay"><span class="mode">LIVE</span><span class="frame-age" hidden></span></div><span class="pause-mark" aria-hidden="true" hidden>▶</span></div>\
     <div class="timeline-wrap"><canvas class="timeline" height="24" aria-hidden="true"></canvas><input class="scrub" type="range" min="0" max="1" value="0" step="1" aria-label="Recording timeline" title="Drag to review recordings" disabled></div><div class="timeline-labels"><span class="range-start"></span><span class="range-end"></span></div>\
     <div class="transport"><div class="transport-buttons"><button class="back" aria-label="Back 10 seconds" title="Back 10 seconds (J)">−10s</button><button class="play" aria-label="Pause live view" title="Play or pause (space)">Ⅱ</button><button class="forward" aria-label="Forward 10 seconds" title="Forward 10 seconds (K)">+10s</button></div><p class="time"></p><button class="live" title="Return to live (L)">Live</button><select class="speed" aria-label="Playback speed" title="Fast review plays captured frames at up to 6 fps; numbered speeds follow the original timing" hidden><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="timelapse" selected>Fast review</option></select><button class="fullscreen" aria-label="Full screen" title="Full screen">⛶</button></div></section>\
     <div class="history-bar"><label>History <select class="period" aria-label="History range"><option value="15">Last 15 minutes</option><option value="60">Last hour</option><option value="360">Last 6 hours</option><option value="1440">Last 24 hours</option><option value="latest">Latest recording</option><option value="custom">Choose time…</option></select></label><label><input class="events-only" type="checkbox"> Events only</label></div>\
@@ -26,11 +26,14 @@ export function mountReview(root, apiFetch) {
   function abortGroup(group) {for(const [controller,tag] of pending)if(tag===group)controller.abort();}
   async function fetchBounded(path, group='metadata') {
     const controller=new AbortController();pending.set(controller,group);let timer;
-    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('Recorder connection timed out. Retrying automatically.'));},group==='live'?25000:20000);});
+    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error(connectionErrorMessage));},group==='live'?25000:20000);});
     try {
       const response=await Promise.race([apiFetch(path,{signal:controller.signal}),timeout]);
       const body=await Promise.race([response.arrayBuffer(),timeout]);
       return new Response(body.byteLength?body:null,{status:response.status,statusText:response.statusText,headers:response.headers});
+    } catch(error) {
+      if(error?.name==='TypeError'||error?.name==='NetworkError'||error?.name==='TimeoutError')throw Error(connectionErrorMessage);
+      throw error;
     } finally {clearTimeout(timer);pending.delete(controller);}
   }
   function denied(r) {return r.status===401||r.status===403;}

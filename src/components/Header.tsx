@@ -120,7 +120,7 @@ export const Header = memo(() => {
       >
         {/* Hamburger menu (only on mobile) */}
         {!isAuthLoading && (
-          <Flex align="center" display={{ initial: "flex", xl: "none" }}>
+          <Flex align="center" display={{ initial: "flex", lg: "none" }}>
             <IconButton id="navigation-toggle" aria-label={menuOpen ? "Close navigation" : "Open navigation"}
               aria-expanded={menuOpen} aria-controls="mobile-navigation"
               variant="ghost" radius="full" onClick={() => setMenuOpen((v) => !v)}>
@@ -145,7 +145,7 @@ export const Header = memo(() => {
         </NavLink>
 
         {/* Nav buttons (only on desktop) */}
-        <Flex role="navigation" aria-label="Primary" gap="3" align="center" display={{ initial: "none", xl: "flex" }}>
+        <Flex role="navigation" aria-label="Primary" gap="3" align="center" display={{ initial: "none", lg: "flex" }}>
           <NavButtons affiliation={user?.affiliation} isAdmin={!!user?.isAdmin} />
         </Flex>
 
@@ -193,7 +193,7 @@ export const Header = memo(() => {
         align="center"
         justify="center"
         gap="2"
-        display={{ initial: !isAuthLoading && menuOpen ? "flex" : "none", xl: "none" }}
+        display={{ initial: !isAuthLoading && menuOpen ? "flex" : "none", lg: "none" }}
         style={{
           position: "fixed",
           top: "50px",
@@ -231,7 +231,7 @@ export const NavButtons = memo(
         <NavButton disabled={affiliation !== "PUTZ"} to="/djs">
           DJs
         </NavButton>
-        <NavButton disabled={affiliation !== "PUTZ"} to="/kitchen-cameras">Kitchen cameras</NavButton>
+        <NavButton disabled={affiliation !== "PUTZ"} to="/cameras">Cameras</NavButton>
         <NavButton to="/movies">Movie Monday</NavButton>
         {isAdmin && <NavButton to="/adminpanel">Admin Panel</NavButton>}
       </>

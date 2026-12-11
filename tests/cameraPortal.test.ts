@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cameraEndpoint, cameraTransport } from "../src/utils/cameraPortal";
+import { cameraConnectionMessage, cameraEndpoint, cameraTransport } from "../src/utils/cameraPortal";
 
 describe("camera portal endpoint boundary", () => {
   it("accepts an exact HTTPS origin", () => {
@@ -20,6 +20,13 @@ describe("camera portal endpoint boundary", () => {
 });
 
 describe("camera portal token transport", () => {
+  it.each(["https://cameras.example.edu", "/camera-api"])("explains browser-level network failures for %s", async endpoint => {
+    for (const error of [new TypeError("Failed to fetch"), new TypeError("Load failed"), new DOMException("Network unavailable", "NetworkError")]) {
+      const request = vi.fn<typeof fetch>().mockRejectedValue(error);
+      const transport = cameraTransport(endpoint, async () => "private-token", new AbortController().signal, request);
+      await expect(transport("/api/status")).rejects.toThrow(cameraConnectionMessage);
+    }
+  });
   it("explains a failed local Pi tunnel without changing production or authorization failures", async () => {
     const local = cameraTransport("/camera-api", async () => "token", new AbortController().signal,
       vi.fn<typeof fetch>().mockImplementation(async () => new Response("offline", { status: 502 })));

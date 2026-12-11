@@ -12,7 +12,7 @@ const publicSettings = () => ({
   VITE_CLERK_PUBLISHABLE_KEY: 'pk_live_' + Buffer.from(new URL(production.issuer).hostname + '$').toString('base64'),
 });
 const deploySettings = () => ({ ...publicSettings(), CONVEX_DEPLOY_KEY: `prod:${production.deployment}|test-deploy-secret` });
-const cameraOrigin='https://kitchen-camera.putz.sh';
+const cameraOrigin='https://cameras.putz.sh';
 const validateProduction=(env,options={})=>originalValidate(env,{cameraOrigin,...options});
 const runDeployment=(env,options={})=>originalRun(env,{cameraOrigin,...options});
 const folders=[];
@@ -27,7 +27,7 @@ describe('explicit camera production deployment', () => {
   it('defaults to a plan and never invokes commands without apply', async () => {
     const execute=vi.fn(),checkBuild=vi.fn();
     const result=await runDeployment(publicSettings(), { execute,checkBuild });
-    expect(result.cameraOrigin).toBe('https://kitchen-camera.putz.sh');
+    expect(result.cameraOrigin).toBe('https://cameras.putz.sh');
     expect(execute).not.toHaveBeenCalled();expect(checkBuild).not.toHaveBeenCalled();
   });
   it('rejects conflicting existing production build settings and credentials', () => {
@@ -37,9 +37,9 @@ describe('explicit camera production deployment', () => {
     expect(() => validateProduction({ ...publicSettings(),VITE_CLERK_PUBLISHABLE_KEY:'pk_test_fixture' })).toThrow();
   });
   it('refuses unsafe, temporary and placeholder camera endpoints', () => {
-    for (const origin of ['http://kitchen-camera.putz.sh','/camera-api','https://localhost','https://127.0.0.1',
+    for (const origin of ['http://cameras.putz.sh','/camera-api','https://localhost','https://127.0.0.1',
       'https://camera.local','https://camera.example.invalid','https://camera.example.edu',
-      'https://user:password@kitchen-camera.putz.sh','https://kitchen-camera.putz.sh/api',production.site,production.convex,production.issuer]) {
+      'https://user:password@cameras.putz.sh','https://cameras.putz.sh/api',production.site,production.convex,production.issuer]) {
       expect(() => validateProduction(publicSettings(),{cameraOrigin:origin})).toThrow();
     }
   });

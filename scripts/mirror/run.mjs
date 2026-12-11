@@ -41,6 +41,6 @@ const server=await createServer(mergeConfig(config?.config??{}, {
   optimizeDeps:{entries:['scripts/mirror/main.tsx'],exclude:['@clerk/clerk-react','convex/react']},
 }));
 await server.listen();
-console.log(`Local read-only Wokenet mirror: ${mirrorOrigin}/kitchen-cameras`);
+console.log(`Local read-only Wokenet mirror: ${mirrorOrigin}/cameras`);
 console.log('Real Pi footage; other Wokenet data and account state are preview fixtures. Production login is not simulated as an acceptance test.');
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,async()=>{await server.close();process.exit(0);});

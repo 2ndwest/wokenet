@@ -1,4 +1,14 @@
-# Kitchen camera review
+# Camera review
+
+The page and navigation are named **Cameras**, with `/cameras` as the canonical
+route. Existing `/kitchen-cameras` links redirect for authorized PUTZ members,
+preserving their query and fragment. The existing recorder hostname remains the
+configured endpoint; this wording change does not rename network infrastructure.
+
+Browser fetch failures, response-body failures, and request timeouts retain an
+actionable MIT SECURE / MIT VPN connection hint and retry automatically. A browser
+cannot distinguish campus routing from a recorder outage or TLS/CORS problem, so
+the message does not claim to diagnose the cause. HTTP401/403 remain access errors.
 
 This route uses Wokenet's existing Putz navigation and current Clerk identity.
 For the requested all-member policy, the Pi calls the existing `users:listUsers`
@@ -8,7 +18,7 @@ signed-out and non-Putz accounts are denied. No individual email list is needed
 in this mode. No new Convex environment flag is needed. A visible navigation
 item is not authorization.
 
-Set `cameraOrigin` in `src/kitchen-camera-config.json` to the approved permanent
+Set `cameraOrigin` in `src/camera-config.json` to the approved permanent
 camera HTTPS origin (no trailing slash or path), and deploy the frontend through
 the normal pipeline. No new Convex function or backend deployment is required. Configure
 the Pi with the exact wokenet origin and Convex deployment URL. No device keys,
@@ -83,4 +93,4 @@ GitHub/Vercel chain, required settings, MIT reservation/TLS and final acceptance
 
 The player applies recorder-provided rotation/mirroring to live and archived views without rewriting media. New Pi recordings include transactional scene-change metadata: Events only, available lead-in frames, and fast event-gap skipping. Rotation, mirror, frame-step and event-step buttons, event counts and the separate fast-play button are intentionally omitted from the UI. These are scene changes, not person classification; every received frame is archived. Legacy footage has no event index and remains accessible in All footage. The Pi remains responsible for H.264 compaction, quota/age eviction and authorization.
 
-This candidate is based on upstream main 1837799. It preserves Movie Monday, Putzopticon redirects, the sticky header and current upstream functionality. Desktop navigation starts at the xl breakpoint to leave room for the added link. Production acceptance still requires an actual signed-in PUTZ member to open live and archived footage; reviewer-password mirror tests do not establish that.
+The original camera integration was based on upstream main 1837799. It preserves Movie Monday, Putzopticon redirects, the sticky header and current upstream functionality. The follow-up naming/connection update is based on 1732fd0 and restores the single-row desktop header at the lg breakpoint (1280 CSS pixels); narrower windows retain the collapsed menu so the links do not overlap. Production acceptance still requires an actual signed-in PUTZ member to open live and archived footage; reviewer-password mirror tests do not establish that.

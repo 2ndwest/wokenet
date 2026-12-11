@@ -22,7 +22,7 @@ const commands = [
   { name: 'Deploy Convex and build frontend', args: [convexBin, 'deploy', '--typecheck', 'enable', '--cmd', 'pnpm run build', '--cmd-url-env-var-name', 'VITE_CONVEX_URL'] },
 ];
 
-export function validateProduction(env, { requireKey = false, cameraOrigin = JSON.parse(readFileSync(resolve(repo, 'src/kitchen-camera-config.json'), 'utf8')).cameraOrigin } = {}) {
+export function validateProduction(env, { requireKey = false, cameraOrigin = JSON.parse(readFileSync(resolve(repo, 'src/camera-config.json'), 'utf8')).cameraOrigin } = {}) {
   if (env.WOKENET_ORIGIN && env.WOKENET_ORIGIN !== production.site) throw Error('Set WOKENET_ORIGIN to the intended production Wokenet origin.');
   if ((requireKey || env.VITE_CONVEX_URL) && env.VITE_CONVEX_URL !== production.convex) throw Error('VITE_CONVEX_URL must select the existing production Convex deployment.');
   if ((requireKey || env.VITE_CLERK_FRONTEND_API_URL) && env.VITE_CLERK_FRONTEND_API_URL !== production.issuer) throw Error('VITE_CLERK_FRONTEND_API_URL must select the existing production Clerk issuer.');
@@ -44,13 +44,13 @@ export function validateProduction(env, { requireKey = false, cameraOrigin = JSO
   if (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') throw Error('Production deployment is refused from a Vercel preview or development build.');
   if (!cameraOrigin && !requireKey) return { cameraOrigin: null, configured: false, commands };
   let camera;
-  try { camera = new URL(cameraOrigin); } catch { throw Error('Set cameraOrigin in src/kitchen-camera-config.json to the approved permanent HTTPS origin.'); }
+  try { camera = new URL(cameraOrigin); } catch { throw Error('Set cameraOrigin in src/camera-config.json to the approved permanent HTTPS origin.'); }
   const hostname = camera.hostname;
   if (camera.protocol !== 'https:' || camera.origin !== cameraOrigin || camera.username || camera.password ||
     !hostname.includes('.') || isIP(hostname.replace(/^\[|\]$/g, '')) ||
     /(?:^|\.)(?:localhost|local|invalid|test|example)$/.test(hostname) || /(?:^|\.)example\.(?:com|net|org|edu)$/.test(hostname) ||
     [production.site, production.convex, production.issuer].includes(camera.origin)) {
-    throw Error('cameraOrigin in src/kitchen-camera-config.json must be an approved HTTPS DNS origin, with no path, credentials or placeholder hostname.');
+    throw Error('cameraOrigin in src/camera-config.json must be an approved HTTPS DNS origin, with no path, credentials or placeholder hostname.');
   }
   return { cameraOrigin: camera.origin, configured: true, commands };
 }
@@ -103,7 +103,7 @@ async function main() {
   if (args.some(arg => !['--apply', '--check-build', '--help'].includes(arg))) throw Error('Use --help, --check-build, or the explicit --apply flag.');
   if (args.includes('--help')) {
     console.log('Default: validate public settings and print a plan; no commands or network requests run.');
-    console.log('Public camera URL: src/kitchen-camera-config.json. Access: current PUTZ membership in source. Apply reuses the existing Convex/Clerk build settings.');
+    console.log('Public camera URL: src/camera-config.json. Access: current PUTZ membership in source. Apply reuses the existing Convex/Clerk build settings.');
     console.log('To apply: provide the existing production CONVEX_DEPLOY_KEY in the environment, then pass --apply.');
     printPlan();return;
   }
@@ -116,7 +116,7 @@ async function main() {
   const installed = JSON.parse(readFileSync(resolve(repo, 'node_modules/convex/package.json'), 'utf8'));
   if (installed.version !== production.convexCliVersion) throw Error('Install the frozen pnpm lockfile before using the pinned production helper.');
   const result = await runDeployment(process.env, { apply: args.includes('--apply') });
-  if(!result.configured)console.log('Camera hostname is pending in src/kitchen-camera-config.json; production apply is blocked.');
+  if(!result.configured)console.log('Camera hostname is pending in src/camera-config.json; production apply is blocked.');
   console.log(args.includes('--apply') ? 'Convex deployment and frontend build completed. Vercel publication is a separate provider action.' : 'Plan only. Nothing deployed. Use --apply only after reviewing the target, settings and commands.');
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
