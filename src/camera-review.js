@@ -1,7 +1,7 @@
 /* Shared Pi/wokenet viewer. Memory caches only; no credentials in URLs or storage. */
 export function mountReview(root, apiFetch, {connectionErrorMessage='Recorder connection unavailable. Check its connection. Retrying automatically.'} = {}) {
   root.classList.add('kc');
-  root.innerHTML = '<header><h1>Cameras</h1></header>\
+  root.innerHTML = '<header><h1>Vigilance</h1></header>\
     <div class="devices" role="group" aria-label="Cameras"></div><select class="camera" hidden aria-label="Camera"></select>\
     <p class="notice" role="status" hidden></p>\
     <section class="viewer" aria-label="Camera viewer"><div class="screen" role="button" tabindex="0" aria-label="Toggle video playback"><img alt="Selected camera frame" hidden><p class="empty">Connecting…</p><div class="overlay"><span class="mode">LIVE</span><span class="frame-age" hidden></span></div><span class="pause-mark" aria-hidden="true" hidden>▶</span></div>\

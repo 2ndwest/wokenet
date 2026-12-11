@@ -21,7 +21,7 @@ export function Cameras() {
   }, [getToken, endpoint]);
   if (!endpoint) return (
     <Flex direction="column" gap="4" p={{ initial: "4", sm: "6" }} width="100%" style={{ maxWidth: 1120, margin: "0 auto" }}>
-      <Heading size="6">Cameras</Heading>
+      <Heading size="6">Vigilance</Heading>
       <Callout.Root role="status" color="gray">
         <Callout.Text>Camera review is not available yet. Contact the kitchen steward.</Callout.Text>
       </Callout.Root>

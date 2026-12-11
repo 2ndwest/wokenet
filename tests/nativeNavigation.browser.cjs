@@ -10,7 +10,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH);
    page.on('pageerror',error=>errors.push(error.message));
    await page.goto(origin+'/cameras');
    await page.waitForSelector('.kc',{timeout:20000});await page.evaluate(()=>document.fonts.ready);
-   const banner=page.getByRole('banner'),main=page.locator('.kc').locator('..');
+   assert(await page.getByRole('heading',{name:'Vigilance',exact:true}).isVisible());
+   const banner=page.locator('[role="banner"]'),main=page.locator('.kc').locator('..');
    assert(await banner.isVisible());assert(await main.isVisible());
    const layout=await page.evaluate(()=>{
     const banner=document.querySelector('[role="banner"]'),root=document.querySelector('.kc'),main=root.parentElement;
@@ -24,14 +25,14 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE_PATH);
    if(width<1280){
     const toggle=page.getByRole('button',{name:'Open navigation',exact:true});assert(await toggle.isVisible());
     await toggle.click();const menu=page.getByRole('navigation',{name:'Mobile',exact:true});assert(await menu.isVisible());
-    const camera=menu.getByRole('link',{name:'Cameras',exact:true});assert.equal(await camera.getAttribute('aria-current'),'page');
+    const camera=menu.getByRole('link',{name:'Vigilance',exact:true});assert.equal(await camera.getAttribute('aria-current'),'page');
     await camera.click();assert(await menu.isHidden());
     await page.getByRole('button',{name:'Open navigation',exact:true}).click();
-    await menu.getByRole('link',{name:'Cameras',exact:true}).focus();await page.keyboard.press('Escape');
+    await menu.getByRole('link',{name:'Vigilance',exact:true}).focus();await page.keyboard.press('Escape');
     assert(await menu.isHidden());assert.equal(await page.locator('#navigation-toggle').evaluate(el=>el===document.activeElement),true);
    }else{
     const nav=page.getByRole('navigation',{name:'Primary',exact:true});assert(await nav.isVisible());
-    assert.equal(await nav.getByRole('link',{name:'Cameras',exact:true}).getAttribute('aria-current'),'page');
+    assert.equal(await nav.getByRole('link',{name:'Vigilance',exact:true}).getAttribute('aria-current'),'page');
     assert(await page.locator('#navigation-toggle').isHidden());
    }
    assert.deepEqual(errors,[]);report.push({width,passed:true,...layout,camera_images_exported:false});await context.close();

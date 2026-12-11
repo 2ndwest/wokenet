@@ -1,6 +1,6 @@
-# Camera review
+# Vigilance
 
-The page and navigation are named **Cameras**, with `/cameras` as the canonical
+The page and navigation are named **Vigilance**, with `/cameras` as the canonical
 route. Existing `/kitchen-cameras` links redirect for authorized PUTZ members,
 preserving their query and fragment. The existing recorder hostname remains the
 configured endpoint; this wording change does not rename network infrastructure.

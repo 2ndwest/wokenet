@@ -15,7 +15,7 @@ describe("native Wokenet camera navigation", () => {
     const markup = navigation("PUTZ");
     expect(markup).toContain('href="/cameras"');
     expect(markup).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/cameras"/);
-    expect(markup).toContain("Cameras");
+    expect(markup).toContain("Vigilance");
     expect(markup).toContain('href="/classrooms"');
     expect(markup).toContain('href="/movies"');
     expect(markup).not.toContain('href="/assassins"');
@@ -25,7 +25,7 @@ describe("native Wokenet camera navigation", () => {
     for (const affiliation of [undefined, "NONE"] as const) {
       const markup = navigation(affiliation);
       expect(markup).not.toContain('href="/cameras"');
-      expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Cameras<\/button>/);
+      expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Vigilance<\/button>/);
       expect(markup).toContain('href="/classrooms"');
     }
   });
